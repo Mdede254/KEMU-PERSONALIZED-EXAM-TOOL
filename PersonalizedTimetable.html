@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KeMU Diaspora Exam Timetable Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        .bg-animate {
+            background: linear-gradient(-45deg, #1e3a8a, #3730a3, #1e40af, #312e81);
+            background-size: 400% 400%;
+            animation: gradient 15s ease infinite;
+        }
+
+        @keyframes gradient {
+            0% {
+                background-position: 0% 50%;
+            }
+
+            50% {
+                background-position: 100% 50%;
+            }
+
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .exam-card {
+            transition: all 0.3s ease;
+            border-left: 4px solid transparent;
+        }
+
+        .exam-card:hover {
+            transform: translateX(8px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+
+        .exam-card.upcoming {
+            border-left-color: #10b981;
+        }
+
+        .exam-card.today {
+            border-left-color: #f59e0b;
+            animation: pulse 2s infinite;
+        }
+
+        .exam-card.past {
+            border-left-color: #6b7280;
+            opacity: 0.6;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.4);
+            }
+
+            50% {
+                box-shadow: 0 0 0 10px rgba(245, 158, 11, 0);
+            }
+        }
+
+        .loader {
+            border: 3px solid #f3f3f3;
+            border-radius: 50%;
+            border-top: 3px solid #3b82f6;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .timeline-line {
+            position: absolute;
+            left: 28px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: linear-gradient(to bottom, #3b82f6, #8b5cf6);
+        }
+
+        .conflict-warning {
+            background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+            border: 2px solid #ef4444;
+        }
+
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+
+            body {
+                background: white;
+            }
+
+            .glass {
+                box-shadow: none;
+                border: 1px solid #ddd;
+            }
+
+            .exam-card {
+                break-inside: avoid;
+            }
+        }
+    </style>
+    <base target="_blank">
+</head>
+
+<body class="bg-animate min-h-screen p-4">
+
+    <div class="w-full max-w-5xl mx-auto">
+
+        <!-- Header -->
+        <div class="text-center mb-8 text-white">
+            <div
+                class="inline-flex items-center justify-center w-20 h-20 bg-white/20 rounded-full mb-4 backdrop-blur-sm">
+                <i class="fas fa-university text-4xl"></i>
+            </div>
+            <h1 class="text-4xl font-bold mb-2">KeMU Diaspora Exams</h1>
+            <p class="text-white/80 text-lg">First Trimester 2026 • End of Trimester Examinations</p>
+            <div class="mt-4 inline-block bg-white/20 backdrop-blur-sm rounded-full px-6 py-2 text-sm">
+                <i class="fas fa-calendar-alt mr-2"></i> April 7 - 17, 2026
+            </div>
+        </div>
+
+        <!-- Input Section -->
+        <div id="inputSection" class="glass rounded-2xl shadow-2xl p-8 mb-6">
+            <form id="examForm" class="space-y-6">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">
+                        Enter Your Course Codes
+                        <span class="text-xs font-normal text-gray-500 ml-2">(comma-separated)</span>
+                    </label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <i class="fas fa-book text-gray-400"></i>
+                        </div>
+                        <input type="text" id="courseInput" placeholder="e.g., BBIT 335, MATH 103, CISY 411"
+                            class="block w-full pl-10 pr-3 py-4 border border-gray-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition text-lg font-mono uppercase"
+                            required>
+                    </div>
+                    <p class="mt-2 text-sm text-gray-500">Enter all courses you're registered for this trimester</p>
+                </div>
+
+                <div class="flex gap-3">
+                    <button type="submit" id="submitBtn"
+                        class="flex-1 flex justify-center items-center py-4 px-6 border border-transparent rounded-xl shadow-sm text-lg font-semibold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-all duration-200 transform hover:scale-[1.02]">
+                        <span id="btnText"><i class="fas fa-search mr-2"></i>Get My Exam Schedule</span>
+                        <div id="btnLoader" class="loader hidden"></div>
+                    </button>
+
+                    <button type="button" onclick="showFullTimetable()"
+                        class="px-6 py-4 bg-gray-100 hover:bg-gray-200 rounded-xl text-gray-700 font-semibold transition">
+                        <i class="fas fa-list mr-2"></i>View All
+                    </button>
+                </div>
+            </form>
+
+            <!-- Quick Course Selector -->
+            <div class="mt-6 pt-6 border-t border-gray-200">
+                <p class="text-sm font-semibold text-gray-700 mb-3">Quick Add Popular Courses:</p>
+                <div class="flex flex-wrap gap-2" id="quickCourses"></div>
+            </div>
+        </div>
+
+        <!-- Error Message -->
+        <div id="errorMessage" class="hidden bg-red-50 border-l-4 border-red-500 p-4 rounded-r-lg mb-6 shadow-lg">
+            <div class="flex items-center">
+                <i class="fas fa-exclamation-circle text-red-500 text-xl mr-3"></i>
+                <p class="text-red-700 font-medium" id="errorText">No exams found for these course codes.</p>
+            </div>
+        </div>
+
+        <!-- Results Section -->
+        <div id="resultsSection" class="hidden space-y-6">
+
+            <!-- Header -->
+            <div class="glass rounded-2xl shadow-2xl p-6 no-print">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                    <div class="flex items-center gap-4">
+                        <div
+                            class="w-16 h-16 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-full flex items-center justify-center text-white text-2xl font-bold">
+                            <i class="fas fa-user-graduate"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-2xl font-bold text-gray-800">Your Exam Schedule</h2>
+                            <p class="text-gray-600" id="courseCount">0 exams found</p>
+                        </div>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="window.print()"
+                            class="flex items-center gap-2 px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-gray-700 transition font-medium">
+                            <i class="fas fa-print"></i> Print
+                        </button>
+                        <button onclick="downloadICS()"
+                            class="flex items-center gap-2 px-4 py-2 bg-blue-100 hover:bg-blue-200 rounded-lg text-blue-700 transition font-medium">
+                            <i class="fas fa-calendar-alt"></i> Export
+                        </button>
+                        <button onclick="resetForm()"
+                            class="flex items-center gap-2 px-4 py-2 bg-red-100 hover:bg-red-200 rounded-lg text-red-700 transition font-medium">
+                            <i class="fas fa-redo"></i> New
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Next Exam Countdown -->
+            <div id="countdownCard"
+                class="glass rounded-2xl shadow-xl p-6 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 hidden">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-semibold text-amber-800 uppercase tracking-wide">Next Exam</p>
+                        <h3 class="text-2xl font-bold text-amber-900 mt-1" id="nextExamName">--</h3>
+                        <p class="text-amber-700" id="nextExamTime">--</p>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-4xl font-bold text-amber-600" id="countdown">--</div>
+                        <p class="text-sm text-amber-600">days left</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Timeline -->
+            <div class="glass rounded-2xl shadow-2xl p-6 md:p-8">
+                <h3 class="text-xl font-bold text-gray-800 mb-6 flex items-center gap-2">
+                    <i class="fas fa-clock text-blue-600"></i> Examination Timeline
+                </h3>
+
+                <div id="scheduleContainer" class="space-y-8 relative">
+                    <!-- Timeline items inserted here -->
+                </div>
+            </div>
+
+            <!-- Stats -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 no-print">
+                <div class="glass rounded-xl p-4 text-center shadow-lg">
+                    <div class="text-3xl font-bold text-blue-600" id="statTotal">0</div>
+                    <div class="text-sm text-gray-600 font-medium">Total Exams</div>
+                </div>
+                <div class="glass rounded-xl p-4 text-center shadow-lg">
+                    <div class="text-3xl font-bold text-purple-600" id="statRemaining">0</div>
+                    <div class="text-sm text-gray-600 font-medium">Remaining</div>
+                </div>
+                <div class="glass rounded-xl p-4 text-center shadow-lg">
+                    <div class="text-3xl font-bold text-green-600" id="statCompleted">0</div>
+                    <div class="text-sm text-gray-600 font-medium">Completed</div>
+                </div>
+                <div class="glass rounded-xl p-4 text-center shadow-lg">
+                    <div class="text-3xl font-bold text-amber-600" id="statDays">0</div>
+                    <div class="text-sm text-gray-600 font-medium">Exam Days</div>
+                </div>
+            </div>
+
+            <!-- Conflict Warning -->
+            <div id="conflictWarning" class="hidden conflict-warning rounded-xl p-4 shadow-lg">
+                <div class="flex items-start gap-3">
+                    <i class="fas fa-exclamation-triangle text-red-600 text-xl mt-1"></i>
+                    <div>
+                        <h4 class="font-bold text-red-800">Schedule Conflict Detected!</h4>
+                        <p class="text-red-700 text-sm mt-1">You have overlapping exams. Contact the Registrar
+                            immediately.</p>
+                        <ul id="conflictList" class="mt-2 text-sm text-red-600 space-y-1"></ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Full Timetable View -->
+        <div id="fullTimetableView" class="hidden glass rounded-2xl shadow-2xl p-6">
+            <div class="flex justify-between items-center mb-6 no-print">
+                <h3 class="text-xl font-bold text-gray-800">Complete Examination Timetable</h3>
+                <button onclick="closeFullTimetable()" class="text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-times text-2xl"></i>
+                </button>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-4 py-3 text-left font-semibold text-gray-700">Date</th>
+                            <th class="px-4 py-3 text-left font-semibold text-gray-700">Time</th>
+                            <th class="px-4 py-3 text-left font-semibold text-gray-700">Course Code</th>
+                            <th class="px-4 py-3 text-left font-semibold text-gray-700">Course Title</th>
+                            <th class="px-4 py-3 text-left font-semibold text-gray-700">Invigilator</th>
+                        </tr>
+                    </thead>
+                    <tbody id="fullTimetableBody" class="divide-y divide-gray-200"></tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Complete Exam Database from PDF
+        const examDatabase = [
+            // Tuesday 07.04.2026
+            { date: '2026-04-07', day: 'Tuesday', time: '08:00 - 11:00', code: 'BBIT 335', title: 'Object-Oriented Analysis and Design', invigilator: '-' },
+            { date: '2026-04-07', day: 'Tuesday', time: '08:00 - 11:00', code: 'BUSS 326', title: 'Organizational Behaviour', invigilator: '-' },
+            { date: '2026-04-07', day: 'Tuesday', time: '11:20 - 14:20', code: 'CISY 411', title: 'Object Oriented Analysis and Design', invigilator: 'Evanson Nyairo' },
+            { date: '2026-04-07', day: 'Tuesday', time: '11:20 - 14:20', code: 'COUN 305', title: 'Peer Counseling', invigilator: 'Peter Mwiti Rukunga' },
+            { date: '2026-04-07', day: 'Tuesday', time: '11:20 - 14:20', code: 'DCOU 022', title: 'Peer Counselling', invigilator: 'Peter Mwiti Rukunga' },
+            { date: '2026-04-07', day: 'Tuesday', time: '11:20 - 14:20', code: 'DIBM 033', title: 'Principles of Accounting 1', invigilator: '-' },
+            { date: '2026-04-07', day: 'Tuesday', time: '11:20 - 14:20', code: 'DIPS 033', title: 'Principles of Accounting 1', invigilator: '-' },
+            { date: '2026-04-07', day: 'Tuesday', time: '14:20 - 17:20', code: 'HSMU 222', title: 'Managing Healthcare Organizations', invigilator: 'Jonathan Monda Philip' },
+            { date: '2026-04-07', day: 'Tuesday', time: '14:20 - 17:20', code: 'HSMU 312', title: 'Managing Healthcare Quality', invigilator: 'Rose Mmboga Ayikukwei' },
+            { date: '2026-04-07', day: 'Tuesday', time: '15:00 - 18:00', code: 'MATH 103', title: 'Calculus I', invigilator: 'Mwangi Grace Wambui' },
+            { date: '2026-04-07', day: 'Tuesday', time: '15:00 - 18:00', code: 'MATH 231', title: 'Biostatistics', invigilator: 'Mutungi Christopher Njoroge' },
+            { date: '2026-04-07', day: 'Tuesday', time: '15:00 - 18:00', code: 'STAT 211', title: 'Business Statistics II', invigilator: 'Nthenge Wilson Muema' },
+
+            // Wednesday 08.04.2026
+            { date: '2026-04-08', day: 'Wednesday', time: '08:00 - 11:00', code: 'BCEH 111', title: 'Introduction to Computer Systems and Security', invigilator: 'Geoffrey Vundi Musyoka' },
+            { date: '2026-04-08', day: 'Wednesday', time: '08:00 - 11:00', code: 'BHOM 300', title: 'Kitchen Operations Management', invigilator: 'Wekesa Emmah Namwenya' },
+            { date: '2026-04-08', day: 'Wednesday', time: '08:00 - 11:00', code: 'BIRS 312', title: 'Theories of International Relations', invigilator: 'Fredrick Ochieng' },
+            { date: '2026-04-08', day: 'Wednesday', time: '08:00 - 11:00', code: 'BIRS 423', title: 'International Financial Institutions', invigilator: '-' },
+            { date: '2026-04-08', day: 'Wednesday', time: '08:00 - 11:00', code: 'BUSS 328', title: 'Risk Management', invigilator: '-' },
+            { date: '2026-04-08', day: 'Wednesday', time: '08:00 - 11:00', code: 'CISY 210', title: 'Object Oriented Programming', invigilator: 'John Jenu' },
+            { date: '2026-04-08', day: 'Wednesday', time: '08:00 - 11:00', code: 'COUN 100', title: 'Introduction to Psychology', invigilator: '-' },
+            { date: '2026-04-08', day: 'Wednesday', time: '08:00 - 11:00', code: 'DIBM 053', title: 'Risk Management', invigilator: '-' },
+            { date: '2026-04-08', day: 'Wednesday', time: '08:00 - 11:00', code: 'DIRS 021', title: 'Introduction to diplomacy', invigilator: 'Alfred Makotsi' },
+            { date: '2026-04-08', day: 'Wednesday', time: '08:00 - 11:00', code: 'DPPM 013', title: 'Entrepreneurship', invigilator: '-' },
+            { date: '2026-04-08', day: 'Wednesday', time: '08:00 - 11:00', code: 'ENTR 032', title: 'Entrepreneurship', invigilator: 'Ombati Moturi' },
+            { date: '2026-04-08', day: 'Wednesday', time: '08:00 - 11:00', code: 'FINA 202', title: 'Risk Management', invigilator: '-' },
+            { date: '2026-04-08', day: 'Wednesday', time: '08:00 - 11:00', code: 'FINA 328', title: 'Risk Management', invigilator: 'Mbuba Susan Kambura' },
+            { date: '2026-04-08', day: 'Wednesday', time: '08:00 - 11:00', code: 'SOST 036', title: 'Introduction to Psychology', invigilator: '-' },
+            { date: '2026-04-08', day: 'Wednesday', time: '08:00 - 11:00', code: 'SOST 136', title: 'Introduction to Psychology', invigilator: 'Wachira Rebecca Njambi' },
+            { date: '2026-04-08', day: 'Wednesday', time: '11:20 - 14:20', code: 'AGEC 311', title: 'Farm Management', invigilator: 'Koome Martin Muthuri' },
+            { date: '2026-04-08', day: 'Wednesday', time: '11:20 - 14:20', code: 'BBIT 436', title: 'E-Commerce', invigilator: '-' },
+            { date: '2026-04-08', day: 'Wednesday', time: '11:20 - 14:20', code: 'BSPH 124', title: 'Climate change and Health', invigilator: 'Rose Juma Janet' },
+            { date: '2026-04-08', day: 'Wednesday', time: '11:20 - 14:20', code: 'CHTU 217', title: 'Climate Change and Health', invigilator: 'Rose Juma Janet' },
+            { date: '2026-04-08', day: 'Wednesday', time: '11:20 - 14:20', code: 'CISY 428', title: 'E-Commerce', invigilator: 'Muendo Daniel' },
+            { date: '2026-04-08', day: 'Wednesday', time: '11:20 - 14:20', code: 'DCJM 017', title: 'Criminal Procedure', invigilator: '-' },
+            { date: '2026-04-08', day: 'Wednesday', time: '11:20 - 14:20', code: 'FINA 332', title: 'Corporate Finance', invigilator: 'Kithinji Moses Muriuki' },
+            { date: '2026-04-08', day: 'Wednesday', time: '11:20 - 14:20', code: 'MATH 130', title: 'Basic Statistics', invigilator: 'Mutungi Christopher Njoroge' },
+            { date: '2026-04-08', day: 'Wednesday', time: '15:00 - 18:00', code: 'BCSM 425', title: 'Ethics in Criminal Justice', invigilator: 'Jedidah Ndinda Mbindyo' },
+            { date: '2026-04-08', day: 'Wednesday', time: '15:00 - 18:00', code: 'BHOM 301', title: 'Food and Beverage Management', invigilator: 'Muchai Peter Muthama' },
+            { date: '2026-04-08', day: 'Wednesday', time: '15:00 - 18:00', code: 'BSPH 221', title: 'Biochemistry', invigilator: 'Rose Juma Janet' },
+            { date: '2026-04-08', day: 'Wednesday', time: '15:00 - 18:00', code: 'CHTU 125', title: 'Introduction to Medical Biochemistry', invigilator: 'Rose Juma Janet' },
+            { date: '2026-04-08', day: 'Wednesday', time: '15:00 - 18:00', code: 'CHTU 133', title: 'Drug and Substance Abuse', invigilator: 'Rose Juma Janet' },
+            { date: '2026-04-08', day: 'Wednesday', time: '15:00 - 18:00', code: 'CISY 431', title: 'Information Systems Security', invigilator: 'Christine Kendi Kibiti' },
+            { date: '2026-04-08', day: 'Wednesday', time: '15:00 - 18:00', code: 'COMM 111', title: 'Communication Skills', invigilator: 'Kirigia Paul Mwenda' },
+            { date: '2026-04-08', day: 'Wednesday', time: '15:00 - 18:00', code: 'FINA 457', title: 'Investment Banking', invigilator: 'Murithi Antony Kimathi' },
+            { date: '2026-04-08', day: 'Wednesday', time: '15:00 - 18:00', code: 'HSMU 224', title: 'Health Workforce Management & Development', invigilator: 'Ongombe Musa Oluoch' },
+            { date: '2026-04-08', day: 'Wednesday', time: '15:00 - 18:00', code: 'HSMU 314', title: 'Quantitative Methods for Health', invigilator: 'Muiruri Lillian Wambui' },
+            { date: '2026-04-08', day: 'Wednesday', time: '15:00 - 18:00', code: 'MLSC 409', title: 'Medical Parasitology', invigilator: '-' },
+
+            // Thursday 09.04.2026
+            { date: '2026-04-09', day: 'Thursday', time: '09:15 - 12:15', code: 'BACJ 256', title: 'Media Law and Ethics', invigilator: 'Francis Maina Mararo' },
+            { date: '2026-04-09', day: 'Thursday', time: '09:15 - 12:15', code: 'BBIT 445', title: 'Network Administration I', invigilator: '-' },
+            { date: '2026-04-09', day: 'Thursday', time: '09:15 - 12:15', code: 'BCSM 214', title: 'Principles of Forensic and Criminal Investigation', invigilator: 'Wilberforce Paul Alwanga' },
+            { date: '2026-04-09', day: 'Thursday', time: '09:15 - 12:15', code: 'BIRS 311', title: 'Issues in International Relations', invigilator: '-' },
+            { date: '2026-04-09', day: 'Thursday', time: '09:15 - 12:15', code: 'BUSS 322', title: 'Money Banking and Finance', invigilator: 'Ndabari Mary Wangui' },
+            { date: '2026-04-09', day: 'Thursday', time: '09:15 - 12:15', code: 'CHTU 331', title: 'Health Project Management and Evaluation', invigilator: 'Kamunya Wangechi Dorcas' },
+            { date: '2026-04-09', day: 'Thursday', time: '09:15 - 12:15', code: 'CISY 331', title: 'Network Administration I', invigilator: 'Muendo Daniel' },
+            { date: '2026-04-09', day: 'Thursday', time: '09:15 - 12:15', code: 'COUN 230', title: 'Human Sexuality', invigilator: '-' },
+            { date: '2026-04-09', day: 'Thursday', time: '09:15 - 12:15', code: 'DIBM 030', title: 'Introduction to Economics', invigilator: '-' },
+            { date: '2026-04-09', day: 'Thursday', time: '09:15 - 12:15', code: 'DIPS 030', title: 'Introduction to Economics', invigilator: '-' },
+            { date: '2026-04-09', day: 'Thursday', time: '09:15 - 12:15', code: 'ECON 015', title: 'Principles of Economics', invigilator: 'Kiama Michael Mutahi' },
+            { date: '2026-04-09', day: 'Thursday', time: '12:15 - 15:15', code: 'BBIT 417', title: 'Simulation and Modelling', invigilator: '-' },
+            { date: '2026-04-09', day: 'Thursday', time: '12:15 - 15:15', code: 'BCSM 316', title: 'Personnel Security', invigilator: 'Junne Gacheri' },
+            { date: '2026-04-09', day: 'Thursday', time: '12:15 - 15:15', code: 'CISY 403', title: 'Simulation and Modelling', invigilator: 'Julius Sirma' },
+            { date: '2026-04-09', day: 'Thursday', time: '12:15 - 15:15', code: 'COSC 403', title: 'Simulation and Modelling', invigilator: '-' },
+            { date: '2026-04-09', day: 'Thursday', time: '12:15 - 15:15', code: 'COUN 315', title: 'Conflict Resolution and Stress Management', invigilator: 'Peter Mwiti Rukunga' },
+            { date: '2026-04-09', day: 'Thursday', time: '12:15 - 15:15', code: 'DCOU 024', title: 'Conflict Resolution and Stress Management', invigilator: 'Peter Mwiti Rukunga' },
+            { date: '2026-04-09', day: 'Thursday', time: '12:15 - 15:15', code: 'THEO 111', title: 'Christian Beliefs', invigilator: 'John Kathia Samuel' },
+            { date: '2026-04-09', day: 'Thursday', time: '15:15 - 18:15', code: 'ANSC 254', title: 'Animal Breeding', invigilator: 'M`ncene William Bariu' },
+            { date: '2026-04-09', day: 'Thursday', time: '15:15 - 18:15', code: 'BACJ 246', title: 'Introduction to Advertising', invigilator: 'Dorothy Kathambi Igweta' },
+            { date: '2026-04-09', day: 'Thursday', time: '15:15 - 18:15', code: 'BBIT 438', title: 'Management Information Systems', invigilator: '-' },
+            { date: '2026-04-09', day: 'Thursday', time: '15:15 - 18:15', code: 'BCSM 111', title: 'Introduction to Criminology', invigilator: 'Wilberforce Paul Alwanga' },
+            { date: '2026-04-09', day: 'Thursday', time: '15:15 - 18:15', code: 'BCSM 413', title: 'Security Investigation', invigilator: 'Jedidah Ndinda Mbindyo' },
+
+            // Friday 10.04.2026
+            { date: '2026-04-10', day: 'Friday', time: '08:00 - 11:00', code: 'BIRS 116', title: 'Introduction to Management Information Systems', invigilator: '-' },
+            { date: '2026-04-10', day: 'Friday', time: '08:00 - 11:00', code: 'BIRS 451', title: 'International Security', invigilator: 'Fredrick Ochieng' },
+            { date: '2026-04-10', day: 'Friday', time: '08:00 - 11:00', code: 'BSPH 222', title: 'Microbiology', invigilator: 'Lepore Caroline Makena' },
+            { date: '2026-04-10', day: 'Friday', time: '08:00 - 11:00', code: 'CHTU 131', title: 'Introduction to Medical Microbiology', invigilator: 'Lepore Caroline Makena' },
+            { date: '2026-04-10', day: 'Friday', time: '08:00 - 11:00', code: 'CISY 421', title: 'Management Information Systems', invigilator: '-' },
+            { date: '2026-04-10', day: 'Friday', time: '08:00 - 11:00', code: 'COUN 320', title: 'Organization and Management of Counseling Services', invigilator: '-' },
+            { date: '2026-04-10', day: 'Friday', time: '08:00 - 11:00', code: 'DBIT 121', title: 'Introduction to Programming', invigilator: '-' },
+            { date: '2026-04-10', day: 'Friday', time: '08:00 - 11:00', code: 'DCJM 011', title: 'Introduction to Criminology', invigilator: '-' },
+            { date: '2026-04-10', day: 'Friday', time: '08:00 - 11:00', code: 'FINA 322', title: 'Corporate Finance', invigilator: '-' },
+            { date: '2026-04-10', day: 'Friday', time: '08:00 - 11:00', code: 'FNMG 549', title: 'Risk Management in Financial Institutions', invigilator: 'Muyoka Barbara Namiinda' },
+            { date: '2026-04-10', day: 'Friday', time: '08:00 - 11:00', code: 'HSMU 128', title: 'Leadership for Health Systems', invigilator: 'Kimemia Fredrick Mungai' },
+            { date: '2026-04-10', day: 'Friday', time: '08:00 - 11:00', code: 'HSMU 223', title: 'Healthcare Infrastructure Management', invigilator: 'Susan Mule Vundi' },
+            { date: '2026-04-10', day: 'Friday', time: '08:00 - 11:00', code: 'HSMU 315', title: 'Planning and Management of Health Training Institutions', invigilator: 'Kimemia Fredrick Mungai' },
+            { date: '2026-04-10', day: 'Friday', time: '08:00 - 11:00', code: 'MAIR 821', title: 'Threats to National Security: External and Internal', invigilator: '-' },
+            { date: '2026-04-10', day: 'Friday', time: '08:00 - 11:00', code: 'MBAD 511', title: 'Financial Management', invigilator: 'Kithinji Moses Muriuki' },
+            { date: '2026-04-10', day: 'Friday', time: '08:00 - 11:00', code: 'MISC 322', title: 'Management Information Systems', invigilator: '-' },
+            { date: '2026-04-10', day: 'Friday', time: '08:00 - 11:00', code: 'MISC 331', title: 'Management Information Systems', invigilator: '-' },
+            { date: '2026-04-10', day: 'Friday', time: '08:00 - 11:00', code: 'MISG 622', title: 'Knowledge Management', invigilator: '-' },
+            { date: '2026-04-10', day: 'Friday', time: '11:20 - 14:20', code: 'BBIT 426', title: 'Advanced Programming', invigilator: '-' },
+            { date: '2026-04-10', day: 'Friday', time: '11:20 - 14:20', code: 'BCSM 322', title: 'Reputation Management', invigilator: 'Jedidah Ndinda Mbindyo' },
+            { date: '2026-04-10', day: 'Friday', time: '11:20 - 14:20', code: 'BHND 414', title: 'Nutrition Surveillance', invigilator: 'Kamunya Wangechi Dorcas' },
+            { date: '2026-04-10', day: 'Friday', time: '11:20 - 14:20', code: 'BIRS 213', title: 'International Law', invigilator: 'Graham Amakanji Oluteyo' },
+            { date: '2026-04-10', day: 'Friday', time: '11:20 - 14:20', code: 'BUSS 218', title: 'Principles of Marketing', invigilator: '-' },
+            { date: '2026-04-10', day: 'Friday', time: '11:20 - 14:20', code: 'CHTU 211', title: 'Introduction to Medical Sociology and Anthropology', invigilator: 'Thiauru Lawrence Mugambi' },
+            { date: '2026-04-10', day: 'Friday', time: '11:20 - 14:20', code: 'CHTU 335', title: 'Introduction to Medical Education', invigilator: 'Masita Phoebe Kerubo' },
+            { date: '2026-04-10', day: 'Friday', time: '11:20 - 14:20', code: 'CISY 310', title: 'Advanced Programming', invigilator: 'John Jenu' },
+            { date: '2026-04-10', day: 'Friday', time: '11:20 - 14:20', code: 'COSC 310', title: 'Advanced Programming', invigilator: '-' },
+            { date: '2026-04-10', day: 'Friday', time: '11:20 - 14:20', code: 'COUN 220', title: 'Personality Theories', invigilator: '-' },
+            { date: '2026-04-10', day: 'Friday', time: '11:20 - 14:20', code: 'DIBM 034', title: 'Cost and Management Accounting', invigilator: '-' },
+            { date: '2026-04-10', day: 'Friday', time: '11:20 - 14:20', code: 'DIPS 050', title: 'Forecasting in Procurement', invigilator: '-' },
+            { date: '2026-04-10', day: 'Friday', time: '11:20 - 14:20', code: 'DIRS 024', title: 'Negotiation and mediation', invigilator: 'Muyoka Barbara Namiinda' },
+            { date: '2026-04-10', day: 'Friday', time: '11:20 - 14:20', code: 'EDUC 121', title: 'Philosophy of Education', invigilator: 'Mutwiri Flora Gacheri' },
+            { date: '2026-04-10', day: 'Friday', time: '11:20 - 14:20', code: 'MKTG 218', title: 'Principles of Marketing', invigilator: 'Kirigia Paul Mwenda' },
+            { date: '2026-04-10', day: 'Friday', time: '11:20 - 14:20', code: 'MLSC 400', title: 'Haematology', invigilator: 'Mutua Stephen Wambua' },
+            { date: '2026-04-10', day: 'Friday', time: '15:00 - 18:00', code: 'AGBM 411', title: 'Agricultural Trade And International Economics', invigilator: 'Koome Martin Muthuri' },
+            { date: '2026-04-10', day: 'Friday', time: '15:00 - 18:00', code: 'BBIT 446', title: 'Network Hardware and Configuration', invigilator: '-' },
+            { date: '2026-04-10', day: 'Friday', time: '15:00 - 18:00', code: 'BCSM 424', title: 'Human Rights & Criminal Justice', invigilator: 'Jedidah Ndinda Mbindyo' },
+            { date: '2026-04-10', day: 'Friday', time: '15:00 - 18:00', code: 'BSPH 224', title: 'Entomology, Pest and Pest Management', invigilator: 'M`mayi Consolata' },
+            { date: '2026-04-10', day: 'Friday', time: '15:00 - 18:00', code: 'CHTU 316', title: 'Entomology and Vector Management', invigilator: 'M`mayi Consolata' },
+            { date: '2026-04-10', day: 'Friday', time: '15:00 - 18:00', code: 'CROP 241', title: 'Principles of Crop Protection', invigilator: 'Kirambia Rosemary Karimi' },
+            { date: '2026-04-10', day: 'Friday', time: '15:00 - 18:00', code: 'DBIT 126', title: 'Office Applications', invigilator: '-' },
+            { date: '2026-04-10', day: 'Friday', time: '15:00 - 18:00', code: 'ENTR 336', title: 'Entrepreneurship Behaviour', invigilator: 'Kirimi Stephen Maore' },
+            { date: '2026-04-10', day: 'Friday', time: '15:00 - 18:00', code: 'ENVI 201', title: 'Environmental Science', invigilator: 'Ann Mukiri Kiaira' },
+
+            // Saturday 11.04.2026
+            { date: '2026-04-11', day: 'Saturday', time: '09:00 - 12:00', code: 'AGBM 415', title: 'Food Security and Trade', invigilator: 'Koome Martin Muthuri' },
+            { date: '2026-04-11', day: 'Saturday', time: '09:00 - 12:00', code: 'BCSM 325', title: 'Occupational Safety and Health', invigilator: 'Jedidah Ndinda Mbindyo' },
+            { date: '2026-04-11', day: 'Saturday', time: '09:00 - 12:00', code: 'BHND 415', title: 'Nutrition Education and Counselling', invigilator: 'Kamunya Wangechi Dorcas' },
+            { date: '2026-04-11', day: 'Saturday', time: '09:00 - 12:00', code: 'BUSS 216', title: 'Business Law II', invigilator: 'Mathuva Eric Mutinda' },
+            { date: '2026-04-11', day: 'Saturday', time: '09:00 - 12:00', code: 'COUN 240', title: 'Gender Issues and Counseling', invigilator: 'Peter Mwiti Rukunga' },
+            { date: '2026-04-11', day: 'Saturday', time: '09:00 - 12:00', code: 'DIBM 043', title: 'Human and Public Relations', invigilator: '-' },
+            { date: '2026-04-11', day: 'Saturday', time: '09:00 - 12:00', code: 'DIBM 055', title: 'Information Systems', invigilator: '-' },
+            { date: '2026-04-11', day: 'Saturday', time: '09:00 - 12:00', code: 'FNMG 548', title: 'International Finance', invigilator: 'Murithi Antony Kimathi' },
+            { date: '2026-04-11', day: 'Saturday', time: '09:00 - 12:00', code: 'MAIR 803', title: 'International Law and Order', invigilator: 'Samuel Auchi Ngonela' },
+            { date: '2026-04-11', day: 'Saturday', time: '09:00 - 12:00', code: 'MAIR 820', title: 'Technology and National Security in Cyber Era', invigilator: '-' },
+            { date: '2026-04-11', day: 'Saturday', time: '09:00 - 12:00', code: 'MBAD 506', title: 'Research Design and Data Analysis', invigilator: 'Nthenge Wilson Muema' },
+            { date: '2026-04-11', day: 'Saturday', time: '09:00 - 12:00', code: 'MSFI 508', title: 'Research Methods in Finance and Investment', invigilator: '-' },
+            { date: '2026-04-11', day: 'Saturday', time: '09:00 - 12:00', code: 'DPPM 014', title: 'Environmental Skills', invigilator: '-' },
+            { date: '2026-04-11', day: 'Saturday', time: '09:00 - 12:00', code: 'HSMU 225', title: 'Health Care Law & Ethics', invigilator: 'Kimemia Fredrick Mungai' },
+            { date: '2026-04-11', day: 'Saturday', time: '09:00 - 12:00', code: 'HSMU 313', title: 'Health Systems Research Methods I', invigilator: 'Susan Mule Vundi' },
+            { date: '2026-04-11', day: 'Saturday', time: '09:00 - 12:00', code: 'HSMU 323', title: 'Health Systems Research II', invigilator: 'Linet Atieno Lumumba' },
+            { date: '2026-04-11', day: 'Saturday', time: '09:00 - 12:00', code: 'MATH 230', title: 'Probability and Statistics II', invigilator: 'Mutungi Christopher Njoroge' },
+            { date: '2026-04-11', day: 'Saturday', time: '09:00 - 12:00', code: 'MLSC 301', title: 'Immunology II', invigilator: 'Christine Nyambura Mwaniki' },
+            { date: '2026-04-11', day: 'Saturday', time: '09:00 - 12:00', code: 'SOST 031', title: 'Introduction to Sociology', invigilator: '-' },
+            { date: '2026-04-11', day: 'Saturday', time: '09:00 - 12:00', code: 'SOST 131', title: 'Introduction to Sociology', invigilator: 'Kyalo Caroline Muthoki' },
+            { date: '2026-04-11', day: 'Saturday', time: '14:00 - 17:00', code: 'ACCT 321', title: 'Managerial Accounting', invigilator: 'Peter Karanja' },
+            { date: '2026-04-11', day: 'Saturday', time: '14:00 - 17:00', code: 'ACCT 402', title: 'Managerial Accounting', invigilator: '-' },
+            { date: '2026-04-11', day: 'Saturday', time: '14:00 - 17:00', code: 'AGEC 316', title: 'Cooperative Management and Development', invigilator: '-' },
+            { date: '2026-04-11', day: 'Saturday', time: '14:00 - 17:00', code: 'BBIT 315', title: 'Project Management in Business', invigilator: '-' },
+            { date: '2026-04-11', day: 'Saturday', time: '14:00 - 17:00', code: 'BIRS 413', title: 'African States in International Relations', invigilator: 'Alfred Makotsi' },
+            { date: '2026-04-11', day: 'Saturday', time: '14:00 - 17:00', code: 'BSPH 125', title: 'Behavioral Sciences', invigilator: 'Masita Phoebe Kerubo' },
+            { date: '2026-04-11', day: 'Saturday', time: '14:00 - 17:00', code: 'CHTU 132', title: 'Behavior Change Communication', invigilator: 'Masita Phoebe Kerubo' },
+            { date: '2026-04-11', day: 'Saturday', time: '14:00 - 17:00', code: 'COSC 111', title: 'Structured Programming', invigilator: '-' },
+            { date: '2026-04-11', day: 'Saturday', time: '14:00 - 17:00', code: 'DIRS 025', title: 'Introduction to foreign policy', invigilator: 'Fredrick Ochieng' },
+            { date: '2026-04-11', day: 'Saturday', time: '14:00 - 17:00', code: 'DPPM 011', title: 'Communication skills', invigilator: '-' },
+            { date: '2026-04-11', day: 'Saturday', time: '14:00 - 17:00', code: 'HTTM 302', title: 'Managerial Accounting', invigilator: '-' },
+            { date: '2026-04-11', day: 'Saturday', time: '14:00 - 17:00', code: 'PHYS 310', title: 'Electrical Circuits', invigilator: '-' },
+
+            // Monday 13.04.2026
+            { date: '2026-04-13', day: 'Monday', time: '09:15 - 12:15', code: 'ACCT 201', title: 'Accounting for Assets', invigilator: '-' },
+            { date: '2026-04-13', day: 'Monday', time: '09:15 - 12:15', code: 'AGBM 414', title: 'Contemporary Issues In Agribusiness Management and Food Trade', invigilator: 'Koome Martin Muthuri' },
+            { date: '2026-04-13', day: 'Monday', time: '09:15 - 12:15', code: 'BBIT 444', title: 'Wireless Communications', invigilator: '-' },
+            { date: '2026-04-13', day: 'Monday', time: '09:15 - 12:15', code: 'BCEH 215', title: 'Internet of Things (IoT) Security', invigilator: 'Geoffrey Vundi Musyoka' },
+            { date: '2026-04-13', day: 'Monday', time: '09:15 - 12:15', code: 'BCSM 423', title: 'Reputation Risk Management', invigilator: 'Jedidah Ndinda Mbindyo' },
+            { date: '2026-04-13', day: 'Monday', time: '09:15 - 12:15', code: 'BIRS 452', title: 'Post-Conflict Peace Building', invigilator: 'Graham Amakanji Oluteyo' },
+            { date: '2026-04-13', day: 'Monday', time: '09:15 - 12:15', code: 'CISY 333', title: 'Wireless Communication', invigilator: 'Mutua Robert Murungi' },
+            { date: '2026-04-13', day: 'Monday', time: '09:15 - 12:15', code: 'DIBM 050', title: 'Quality Assurance and Control', invigilator: 'Dorothy Kirimi' },
+            { date: '2026-04-13', day: 'Monday', time: '09:15 - 12:15', code: 'HSCI 225', title: 'HIV / AIDS', invigilator: 'Siongei Viola Chemutai' },
+            { date: '2026-04-13', day: 'Monday', time: '09:15 - 12:15', code: 'MKTG 432', title: 'Consumer Behaviour', invigilator: 'Kirigia Paul Mwenda' },
+            { date: '2026-04-13', day: 'Monday', time: '09:15 - 12:15', code: 'PMGT 432', title: 'International project management', invigilator: 'Mutungi Christopher Njoroge' },
+            { date: '2026-04-13', day: 'Monday', time: '09:15 - 12:15', code: 'MMIS 631', title: 'Information Systems Strategy', invigilator: 'Muriira Lawrence Mwenda' },
+            { date: '2026-04-13', day: 'Monday', time: '09:15 - 12:15', code: 'MSFI 502', title: 'Investment Mathematics', invigilator: 'Mbithi Samuel Muli' },
+            { date: '2026-04-13', day: 'Monday', time: '09:15 - 12:15', code: 'FNMG 541', title: 'Financial institutions and markets', invigilator: 'Mutegi Doreen Kathambi' },
+            { date: '2026-04-13', day: 'Monday', time: '09:15 - 12:15', code: 'MSFI 501', title: 'Financial Markets', invigilator: '-' },
+            { date: '2026-04-13', day: 'Monday', time: '14:00 - 17:00', code: 'MAIR 822', title: 'Media and Security in the Contemporary World', invigilator: '-' },
+            { date: '2026-04-13', day: 'Monday', time: '14:00 - 17:00', code: 'MISG 621', title: 'Project Management', invigilator: 'James Mbugua Ciera' },
+
+            // Tuesday 14.04.2026
+            { date: '2026-04-14', day: 'Tuesday', time: '08:00 - 11:00', code: 'HSMU 311', title: 'Leading Effective Organizational Change', invigilator: 'Jonathan Monda Philip' },
+            { date: '2026-04-14', day: 'Tuesday', time: '08:00 - 11:00', code: 'HSMU 127', title: 'Managerial Psychology', invigilator: 'Anampiu Jason Maingi' },
+            { date: '2026-04-14', day: 'Tuesday', time: '08:00 - 11:00', code: 'HSMU 221', title: 'Managing Community Health Services', invigilator: 'Muiruri Lillian Wambui' },
+            { date: '2026-04-14', day: 'Tuesday', time: '08:00 - 11:00', code: 'PHCG 514', title: 'Health Management Information Systems', invigilator: 'Kyulu Teresia Mwikali' },
+            { date: '2026-04-14', day: 'Tuesday', time: '11:20 - 14:20', code: 'FNMG 547', title: 'Corporate Finance', invigilator: 'Kithinji Moses Muriuki' },
+            { date: '2026-04-14', day: 'Tuesday', time: '11:20 - 14:20', code: 'HIMG 516', title: 'Management, leadership and Governance for Health Information', invigilator: '-' },
+            { date: '2026-04-14', day: 'Tuesday', time: '11:20 - 14:20', code: 'HSMG 911', title: 'Health Systems Management I', invigilator: 'Ongombe Musa Oluoch' },
+            { date: '2026-04-14', day: 'Tuesday', time: '11:20 - 14:20', code: 'MAIR 823', title: 'Approaches in Contemporary Security and Peacekeeping', invigilator: '-' },
+            { date: '2026-04-14', day: 'Tuesday', time: '11:20 - 14:20', code: 'MAIR 824', title: 'Security Challenges and Strategic Policy Making Process', invigilator: '-' },
+            { date: '2026-04-14', day: 'Tuesday', time: '11:20 - 14:20', code: 'MBAD 507', title: 'Managerial Accounting', invigilator: 'Kithinji Moses Muriuki' },
+            { date: '2026-04-14', day: 'Tuesday', time: '11:20 - 14:20', code: 'MSFI 506', title: 'Corporate Finance', invigilator: '-' },
+            { date: '2026-04-14', day: 'Tuesday', time: '15:00 - 18:00', code: 'BCSM 213', title: 'Law of Evidence', invigilator: 'Wilberforce Paul Alwanga' },
+            { date: '2026-04-14', day: 'Tuesday', time: '15:00 - 18:00', code: 'BIRS 322', title: 'International Humanitarian Law', invigilator: '-' },
+            { date: '2026-04-14', day: 'Tuesday', time: '15:00 - 18:00', code: 'BIRS 323', title: 'International Political Economics', invigilator: 'Graham Amakanji Oluteyo' },
+            { date: '2026-04-14', day: 'Tuesday', time: '15:00 - 18:00', code: 'BSPH 313', title: 'Environmental Inspection', invigilator: 'James Mwashembe Malusha' },
+            { date: '2026-04-14', day: 'Tuesday', time: '15:00 - 18:00', code: 'BUSS 320', title: 'Quantitative Methods in Business', invigilator: 'Nthenge Wilson Muema' },
+            { date: '2026-04-14', day: 'Tuesday', time: '15:00 - 18:00', code: 'BUSS 401', title: 'Operations Research Management', invigilator: '-' },
+            { date: '2026-04-14', day: 'Tuesday', time: '15:00 - 18:00', code: 'CHTU 112', title: 'Critical Thinking and Academic Writing', invigilator: '-' },
+            { date: '2026-04-14', day: 'Tuesday', time: '15:00 - 18:00', code: 'CISY 231', title: 'Telecommunication Networks I', invigilator: 'Muendo Daniel' },
+            { date: '2026-04-14', day: 'Tuesday', time: '15:00 - 18:00', code: 'CISY 426', title: 'Multimedia Systems', invigilator: '-' },
+            { date: '2026-04-14', day: 'Tuesday', time: '15:00 - 18:00', code: 'COUN 340', title: 'Palliative Counseling', invigilator: '-' },
+            { date: '2026-04-14', day: 'Tuesday', time: '15:00 - 18:00', code: 'DCOU 025', title: 'Trauma and Palliative Counseling', invigilator: '-' },
+            { date: '2026-04-14', day: 'Tuesday', time: '15:00 - 18:00', code: 'DPPM 010', title: 'Business Mathematics', invigilator: '-' },
+            { date: '2026-04-14', day: 'Tuesday', time: '15:00 - 18:00', code: 'MLSC 305', title: 'Medical Biochemistry', invigilator: 'Mbithi Mulinge' },
+
+            // Wednesday 15.04.2026
+            { date: '2026-04-15', day: 'Wednesday', time: '08:00 - 11:00', code: 'ACCT 414', title: 'Contemporary Issues in Management Accounting', invigilator: '-' },
+            { date: '2026-04-15', day: 'Wednesday', time: '08:00 - 11:00', code: 'BBIT 232', title: 'Database Systems', invigilator: '-' },
+            { date: '2026-04-15', day: 'Wednesday', time: '08:00 - 11:00', code: 'BBIT 334', title: 'Software Engineering Principles', invigilator: '-' },
+            { date: '2026-04-15', day: 'Wednesday', time: '08:00 - 11:00', code: 'BCEH 312', title: 'Penetration Testing and Ethical Hacking', invigilator: '-' },
+            { date: '2026-04-15', day: 'Wednesday', time: '08:00 - 11:00', code: 'BHOM 102', title: 'Front Office Operations', invigilator: 'Muloma Duncan Mutinda' },
+            { date: '2026-04-15', day: 'Wednesday', time: '08:00 - 11:00', code: 'BIRS 320', title: 'Research Methods in International Relations', invigilator: '-' },
+            { date: '2026-04-15', day: 'Wednesday', time: '08:00 - 11:00', code: 'BUSS 402', title: 'Research Methods', invigilator: '-' },
+            { date: '2026-04-15', day: 'Wednesday', time: '08:00 - 11:00', code: 'BUSS 423', title: 'Research Methods', invigilator: '-' },
+            { date: '2026-04-15', day: 'Wednesday', time: '08:00 - 11:00', code: 'CISY 321', title: 'Software Engineering Principles', invigilator: 'Austine Wanjala' },
+            { date: '2026-04-15', day: 'Wednesday', time: '08:00 - 11:00', code: 'COSC 321', title: 'Software Engineering Principles', invigilator: 'Austine Wanjala' },
+            { date: '2026-04-15', day: 'Wednesday', time: '08:00 - 11:00', code: 'DIBM 035', title: 'Estate Management', invigilator: 'Mathuva Eric Mutinda' },
+            { date: '2026-04-15', day: 'Wednesday', time: '08:00 - 11:00', code: 'DIRS 023', title: 'International organizations', invigilator: 'Joshua Ogutu Miluwi' },
+            { date: '2026-04-15', day: 'Wednesday', time: '08:00 - 11:00', code: 'DPPM 015', title: 'Life Skills', invigilator: '-' },
+            { date: '2026-04-15', day: 'Wednesday', time: '08:00 - 11:00', code: 'SOST 202', title: 'Introduction to Research Methods', invigilator: 'Kituku Gladys Kalondu' },
+            { date: '2026-04-15', day: 'Wednesday', time: '11:20 - 14:20', code: 'AGBM 217', title: 'Rural Development and Agribusiness Management', invigilator: 'M`ncene William Bariu' },
+            { date: '2026-04-15', day: 'Wednesday', time: '11:20 - 14:20', code: 'BBIT 432', title: 'Advanced Database Management Systems', invigilator: '-' },
+            { date: '2026-04-15', day: 'Wednesday', time: '11:20 - 14:20', code: 'BCSM 421', title: 'Guard Force Management', invigilator: 'Wilberforce Paul Alwanga' },
+            { date: '2026-04-15', day: 'Wednesday', time: '11:20 - 14:20', code: 'BIRS 444', title: 'North-South Relations', invigilator: 'Joshua Ogutu Miluwi' },
+            { date: '2026-04-15', day: 'Wednesday', time: '11:20 - 14:20', code: 'BUSS 321', title: 'Financial Management I', invigilator: '-' },
+            { date: '2026-04-15', day: 'Wednesday', time: '11:20 - 14:20', code: 'CISY 303', title: 'Computer Hardware and Maintenance', invigilator: 'Peter Njiriri Waweru' },
+            { date: '2026-04-15', day: 'Wednesday', time: '11:20 - 14:20', code: 'CISY 423', title: 'Advanced Database Management Systems', invigilator: 'Nyakoni Omwando' },
+            { date: '2026-04-15', day: 'Wednesday', time: '11:20 - 14:20', code: 'COUN 225', title: 'Skills and Techniques in Counseling', invigilator: 'Wachira Rebecca Njambi' },
+            { date: '2026-04-15', day: 'Wednesday', time: '11:20 - 14:20', code: 'DBIT 123', title: 'Computer Hardware and Maintenance', invigilator: '-' },
+            { date: '2026-04-15', day: 'Wednesday', time: '11:20 - 14:20', code: 'DCJM 012', title: 'Introduction to Critical Thinking', invigilator: '-' },
+            { date: '2026-04-15', day: 'Wednesday', time: '11:20 - 14:20', code: 'FINA 201', title: 'Introduction to Finance', invigilator: '-' },
+            { date: '2026-04-15', day: 'Wednesday', time: '11:20 - 14:20', code: 'FINA 213', title: 'Financial Management I', invigilator: 'Mutungi Christopher Njoroge' },
+            { date: '2026-04-15', day: 'Wednesday', time: '15:00 - 18:00', code: 'ACCT 219', title: 'Cost Accounting', invigilator: '-' },
+            { date: '2026-04-15', day: 'Wednesday', time: '15:00 - 18:00', code: 'AGEC 111', title: 'Introduction to Agricultural Economics', invigilator: 'Njagi Hellen Muthoni' },
+            { date: '2026-04-15', day: 'Wednesday', time: '15:00 - 18:00', code: 'BACJ 120', title: 'Introduction to Communication Theory', invigilator: 'Francis Maina Mararo' },
+            { date: '2026-04-15', day: 'Wednesday', time: '15:00 - 18:00', code: 'BCSM 222', title: 'Crime Prevention', invigilator: 'Junne Gacheri' },
+            { date: '2026-04-15', day: 'Wednesday', time: '15:00 - 18:00', code: 'BCSM 311', title: 'Corporate Governance', invigilator: 'Wilberforce Paul Alwanga' },
+            { date: '2026-04-15', day: 'Wednesday', time: '15:00 - 18:00', code: 'BHND 326', title: 'Research Methodology', invigilator: '-' },
+            { date: '2026-04-15', day: 'Wednesday', time: '15:00 - 18:00', code: 'BIRS 113', title: 'Introduction to Political Science', invigilator: 'Fredrick Ochieng' },
+            { date: '2026-04-15', day: 'Wednesday', time: '15:00 - 18:00', code: 'BSPH 316', title: 'Research and Research Methods', invigilator: 'Elijah Maranga Isinta' },
+            { date: '2026-04-15', day: 'Wednesday', time: '15:00 - 18:00', code: 'BUSS 202', title: 'Principles of Production and Operation Management', invigilator: '-' },
+            { date: '2026-04-15', day: 'Wednesday', time: '15:00 - 18:00', code: 'BUSS 323', title: 'Production and Operations Management', invigilator: 'Ntibuka Rosemary Murithi' },
+            { date: '2026-04-15', day: 'Wednesday', time: '15:00 - 18:00', code: 'CHTU 213', title: 'Foundations and Principles of Community Health', invigilator: '-' },
+            { date: '2026-04-15', day: 'Wednesday', time: '15:00 - 18:00', code: 'CHTU 315', title: 'Research Methodology', invigilator: '-' },
+            { date: '2026-04-15', day: 'Wednesday', time: '15:00 - 18:00', code: 'CISY 302', title: 'Research Methodology', invigilator: 'Austine Wanjala' },
+            { date: '2026-04-15', day: 'Wednesday', time: '15:00 - 18:00', code: 'DIBM 031', title: 'Marketing Fundamentals', invigilator: '-' },
+            { date: '2026-04-15', day: 'Wednesday', time: '15:00 - 18:00', code: 'DIPS 031', title: 'Marketing Fundamentals', invigilator: '-' },
+            { date: '2026-04-15', day: 'Wednesday', time: '15:00 - 18:00', code: 'MBIO 440', title: 'General Mycology', invigilator: 'Dinah Moraa Ondari' },
+            { date: '2026-04-15', day: 'Wednesday', time: '15:00 - 18:00', code: 'MKTG 022', title: 'Marketing Fundamentals', invigilator: 'Kirigia Paul Mwenda' },
+            { date: '2026-04-15', day: 'Wednesday', time: '15:00 - 18:00', code: 'SOST 201', title: 'Technology and Society', invigilator: 'Kyalo Caroline Muthoki' },
+
+            // Thursday 16.04.2026
+            { date: '2026-04-16', day: 'Thursday', time: '09:15 - 12:15', code: 'ECON 102', title: 'Principles of Macroeconomics', invigilator: 'Mugambi Kenneth Majau' },
+            { date: '2026-04-16', day: 'Thursday', time: '09:15 - 12:15', code: 'HRMG 434', title: 'Strategic Human Resource Management', invigilator: 'Ntibuka Rosemary Murithi' },
+            { date: '2026-04-16', day: 'Thursday', time: '11:20 - 14:20', code: 'AGRI 102', title: 'Agri-Climatology', invigilator: 'Muriira William Impwi' },
+            { date: '2026-04-16', day: 'Thursday', time: '11:20 - 14:20', code: 'BBIT 111', title: 'Introduction to Business Information Systems', invigilator: '-' },
+            { date: '2026-04-16', day: 'Thursday', time: '11:20 - 14:20', code: 'BIRS 125', title: 'French II', invigilator: 'Omanwa Clemence Niyikiza' },
+            { date: '2026-04-16', day: 'Thursday', time: '11:20 - 14:20', code: 'FNMG 542', title: 'Investment Analysis & Portfolio Management', invigilator: 'Muyoka Barbara Namiinda' },
+            { date: '2026-04-16', day: 'Thursday', time: '11:20 - 14:20', code: 'HIMG 517', title: 'Fundamentals of Health Information Systems, Standards and Terminologies', invigilator: '-' },
+            { date: '2026-04-16', day: 'Thursday', time: '11:20 - 14:20', code: 'MAIR 801', title: 'Theory and Practice of Diplomacy', invigilator: 'Joshua Ogutu Miluwi' },
+            { date: '2026-04-16', day: 'Thursday', time: '11:20 - 14:20', code: 'MATH 330', title: 'Operations Research for Computer Scientists', invigilator: '-' },
+            { date: '2026-04-16', day: 'Thursday', time: '11:20 - 14:20', code: 'MISG 620', title: 'Statistical Methods in Information Systems', invigilator: 'James Mbugua Ciera' },
+            { date: '2026-04-16', day: 'Thursday', time: '11:20 - 14:20', code: 'MKTG 334', title: 'Marketing Communication Strategies', invigilator: 'Kirigia Paul Mwenda' },
+            { date: '2026-04-16', day: 'Thursday', time: '11:20 - 14:20', code: 'MSFI 509', title: 'Portfolio Management and Investment Analysis', invigilator: '-' },
+            { date: '2026-04-16', day: 'Thursday', time: '11:20 - 14:20', code: 'PHCG 512', title: 'Principles of Epidemiology and Medical Demography', invigilator: 'Mutwiri Titus' },
+            { date: '2026-04-16', day: 'Thursday', time: '15:00 - 18:00', code: 'BACJ 115', title: 'Mass Media in African Society', invigilator: 'Dorothy Kathambi Igweta' },
+            { date: '2026-04-16', day: 'Thursday', time: '15:00 - 18:00', code: 'BBIT 231', title: 'Systems Analysis and Design', invigilator: '-' },
+            { date: '2026-04-16', day: 'Thursday', time: '15:00 - 18:00', code: 'BIRS 313', title: 'International Environmental Politics', invigilator: 'Alfred Makotsi' },
+            { date: '2026-04-16', day: 'Thursday', time: '15:00 - 18:00', code: 'DBIT 124', title: 'System Analysis and Design', invigilator: '-' },
+            { date: '2026-04-16', day: 'Thursday', time: '15:00 - 18:00', code: 'ECON 202', title: 'Intermediate Macroeconomic', invigilator: '-' },
+            { date: '2026-04-16', day: 'Thursday', time: '15:00 - 18:00', code: 'HTTM 304', title: 'Services Marketing for Hospitality and Tourism', invigilator: '-' },
+
+            // Friday 17.04.2026
+            { date: '2026-04-17', day: 'Friday', time: '09:15 - 12:15', code: 'AGBM 221', title: 'Post-Harvest Technologies', invigilator: 'M`ncene William Bariu' },
+            { date: '2026-04-17', day: 'Friday', time: '09:15 - 12:15', code: 'BIRS 122', title: 'World History and Transformation', invigilator: 'Eric Mutembei' },
+            { date: '2026-04-17', day: 'Friday', time: '09:15 - 12:15', code: 'CISY 300', title: 'Computer Operating Systems I', invigilator: 'Anondo Timothy Kimathi' },
+            { date: '2026-04-17', day: 'Friday', time: '09:15 - 12:15', code: 'PHCG 523', title: 'Health Project Management and Evaluation', invigilator: '-' },
+            { date: '2026-04-17', day: 'Friday', time: '12:15 - 15:15', code: 'AGBM 212', title: 'Agricultural Finance', invigilator: '-' },
+            { date: '2026-04-17', day: 'Friday', time: '12:15 - 15:15', code: 'BCSM 323', title: 'Security Risk Management', invigilator: 'Wilberforce Paul Alwanga' },
+            { date: '2026-04-17', day: 'Friday', time: '12:15 - 15:15', code: 'BIRS 212', title: 'Comparative Politics', invigilator: '-' },
+            { date: '2026-04-17', day: 'Friday', time: '12:15 - 15:15', code: 'BIRS 425', title: 'Intercultural Communication', invigilator: '-' },
+            { date: '2026-04-17', day: 'Friday', time: '12:15 - 15:15', code: 'BOTN 201', title: 'Plant Biochemistry and Physiology', invigilator: 'Mbuthu Rose Munene' },
+            { date: '2026-04-17', day: 'Friday', time: '12:15 - 15:15', code: 'BUSS 100', title: 'Principles and Practice of Management', invigilator: 'Ntibuka Rosemary Murithi' },
+            { date: '2026-04-17', day: 'Friday', time: '12:15 - 15:15', code: 'BUSS 101', title: 'Principles of Management', invigilator: '-' },
+            { date: '2026-04-17', day: 'Friday', time: '12:15 - 15:15', code: 'DIBM 051', title: 'Quantitative Analysis', invigilator: 'Mutungi Christopher Njoroge' },
+            { date: '2026-04-17', day: 'Friday', time: '12:15 - 15:15', code: 'DIPS 053', title: 'Public Procurement and Finance', invigilator: 'Muyoka Barbara Namiinda' },
+            { date: '2026-04-17', day: 'Friday', time: '12:15 - 15:15', code: 'FINA 430', title: 'International Finance', invigilator: 'Mathuva Eric Mutinda' },
+            { date: '2026-04-17', day: 'Friday', time: '12:15 - 15:15', code: 'HIMG 515', title: 'Fundamentals of Health Systems Management', invigilator: '-' },
+            { date: '2026-04-17', day: 'Friday', time: '12:15 - 15:15', code: 'HSMG 913', title: 'Systems Approach to Universal Coverage', invigilator: 'Rose Mmboga Ayikukwei' },
+            { date: '2026-04-17', day: 'Friday', time: '12:15 - 15:15', code: 'HTTM 103', title: 'Principles and Practices of Management', invigilator: '-' },
+            { date: '2026-04-17', day: 'Friday', time: '12:15 - 15:15', code: 'MAIR 800', title: 'Approaches to International Relations', invigilator: 'Graham Amakanji Oluteyo' },
+            { date: '2026-04-17', day: 'Friday', time: '12:15 - 15:15', code: 'MBAD 509', title: 'Managerial Economics', invigilator: '-' },
+            { date: '2026-04-17', day: 'Friday', time: '12:15 - 15:15', code: 'PHRM 7601', title: 'Advanced Human Resource Management', invigilator: '-' },
+            { date: '2026-04-17', day: 'Friday', time: '12:15 - 15:15', code: 'PSCM 432', title: 'Negotiation in Procurement and Supply', invigilator: 'Mathuva Eric Mutinda' },
+            { date: '2026-04-17', day: 'Friday', time: '12:15 - 15:15', code: 'SOST 134', title: 'Introduction to Philosophy', invigilator: 'Kyalo Caroline Muthoki' },
+            { date: '2026-04-17', day: 'Friday', time: '15:15 - 18:15', code: 'BIRS 326', title: 'Diplomatic and Consular Law', invigilator: 'Samuel Auchi Ngonela' },
+            { date: '2026-04-17', day: 'Friday', time: '15:15 - 18:15', code: 'BSPH 214', title: 'Ecology and Health', invigilator: 'Elijah Maranga Isinta' },
+            { date: '2026-04-17', day: 'Friday', time: '15:15 - 18:15', code: 'HRMG 433', title: 'Cross Cultural & Diversity Management', invigilator: 'Ntibuka Rosemary Murithi' },
+            { date: '2026-04-17', day: 'Friday', time: '15:15 - 18:15', code: 'MATH 132', title: 'Probability and Statistics I', invigilator: 'Mutungi Christopher Njoroge' },
+            { date: '2026-04-17', day: 'Friday', time: '15:15 - 18:15', code: 'MATH 211', title: 'Discrete Structures', invigilator: 'Robinson Kimathi Murungi' }
+        ];
+
+        // State
+        let currentSchedule = [];
+
+        // DOM Elements
+        const form = document.getElementById('examForm');
+        const courseInput = document.getElementById('courseInput');
+        const submitBtn = document.getElementById('submitBtn');
+        const btnText = document.getElementById('btnText');
+        const btnLoader = document.getElementById('btnLoader');
+        const errorSection = document.getElementById('errorMessage');
+        const resultsSection = document.getElementById('resultsSection');
+        const scheduleContainer = document.getElementById('scheduleContainer');
+        const quickCourses = document.getElementById('quickCourses');
+
+        // Initial setup
+        document.addEventListener('DOMContentLoaded', () => {
+            // Populate quick courses
+            const popular = ['BBIT 335', 'CISY 411', 'MATH 103', 'BUSS 326', 'COUN 100'];
+            quickCourses.innerHTML = popular.map(code =>
+                `<button type="button" onclick="addCourse('${code}')" class="px-3 py-1 bg-blue-50 text-blue-600 rounded-full text-sm font-medium hover:bg-blue-100 transition border border-blue-200">${code}</button>`
+            ).join('');
+
+            // Populate full timetable
+            const tbody = document.getElementById('fullTimetableBody');
+            tbody.innerHTML = examDatabase.map(exam => `
+                <tr class="hover:bg-gray-50">
+                    <td class="px-4 py-3 whitespace-nowrap text-gray-700">${new Date(exam.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-gray-700">${exam.time}</td>
+                    <td class="px-4 py-3 whitespace-nowrap font-medium text-blue-600">${exam.code}</td>
+                    <td class="px-4 py-3 text-gray-800">${exam.title}</td>
+                    <td class="px-4 py-3 text-gray-500">${exam.invigilator}</td>
+                </tr>
+            `).join('');
+        });
+
+        function addCourse(code) {
+            const current = courseInput.value.trim();
+            if (!current) {
+                courseInput.value = code;
+            } else if (!current.includes(code)) {
+                courseInput.value = current + ', ' + code;
+            }
+        }
+
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const input = courseInput.value.toUpperCase();
+            const codes = input.split(',').map(c => c.trim()).filter(c => c);
+
+            if (codes.length === 0) return;
+
+            // Loading state
+            btnText.classList.add('hidden');
+            btnLoader.classList.remove('hidden');
+            submitBtn.disabled = true;
+            errorSection.classList.add('hidden');
+            resultsSection.classList.add('hidden');
+
+            setTimeout(() => {
+                // Find exams
+                currentSchedule = examDatabase.filter(exam =>
+                    codes.some(code => exam.code.includes(code) || code.includes(exam.code))
+                );
+
+                if (currentSchedule.length === 0) {
+                    errorSection.classList.remove('hidden');
+                    document.getElementById('errorText').textContent = "No exams found for the provided course codes. Please check and try again.";
+                } else {
+                    // Sort schedule by date and time
+                    currentSchedule.sort((a, b) => new Date(a.date) - new Date(b.date));
+                    renderResults(currentSchedule);
+                    resultsSection.classList.remove('hidden');
+                }
+
+                btnText.classList.remove('hidden');
+                btnLoader.classList.add('hidden');
+                submitBtn.disabled = false;
+            }, 600); // Fake delay for UX
+        });
+
+        function renderResults(schedule) {
+            document.getElementById('courseCount').textContent = `${schedule.length} exam${schedule.length > 1 ? 's' : ''} found`;
+
+            // Stats
+            const today = new Date('2026-04-07'); // Reference date
+            let completed = 0;
+            let remaining = 0;
+            const uniqueDates = new Set();
+
+            let nextExam = null;
+
+            scheduleContainer.innerHTML = '';
+
+            // Check conflicts
+            const conflicts = [];
+            const timeSlots = {};
+
+            schedule.forEach((exam, index) => {
+                const examDate = new Date(exam.date);
+                uniqueDates.add(exam.date);
+
+                // Determine status based on our reference date
+                let status = 'upcoming';
+                if (examDate < today) {
+                    status = 'past';
+                    completed++;
+                } else if (examDate.getTime() === today.getTime()) {
+                    status = 'today';
+                    remaining++;
+                } else {
+                    remaining++;
+                }
+
+                if (status !== 'past' && !nextExam) {
+                    nextExam = exam;
+                }
+
+                // Conflict check
+                const key = `${exam.date}_${exam.time}`;
+                if (timeSlots[key]) {
+                    conflicts.push(`${exam.code} and ${timeSlots[key]} on ${exam.date} at ${exam.time}`);
+                }
+                timeSlots[key] = exam.code;
+
+                // Render card
+                const isLast = index === schedule.length - 1;
+
+                const card = `
+                <div class="relative pl-12 md:pl-16">
+                    ${!isLast ? '<div class="timeline-line hidden md:block"></div>' : ''}
+                    
+                    <div class="absolute left-0 top-6 w-14 text-right pr-4 hidden md:block">
+                        <div class="text-xs font-bold text-gray-500 mb-1">${exam.day.substring(0, 3)}</div>
+                        <div class="text-lg font-bold ${status === 'today' ? 'text-amber-500' : 'text-blue-600'}">${examDate.getDate()}</div>
+                        <div class="text-xs text-gray-400">Apr</div>
+                    </div>
+
+                    <div class="absolute left-6 md:left-[28px] top-6 w-4 h-4 rounded-full bg-white border-4 ${status === 'today' ? 'border-amber-500' :
+                        status === 'past' ? 'border-gray-400' : 'border-blue-500'
+                    } transform -translate-x-1/2 z-10 shadow"></div>
+
+                    <div class="glass rounded-xl p-5 mb-6 exam-card ${status} relative overflow-hidden">
+                        ${status === 'today' ? '<div class="absolute top-0 right-0 bg-amber-500 text-white text-xs font-bold px-3 py-1 rounded-bl-lg">TODAY</div>' : ''}
+                        
+                        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                            <div>
+                                <div class="flex items-center gap-3 mb-2">
+                                    <span class="px-3 py-1 bg-blue-100 text-blue-800 rounded-lg text-sm font-bold">${exam.code}</span>
+                                    <span class="text-gray-500 text-sm flex items-center"><i class="far fa-clock mr-1"></i> ${exam.time}</span>
+                                    <span class="md:hidden text-gray-500 text-sm flex items-center ml-2 border-l border-gray-300 pl-2">${examDate.toLocaleDateString()}</span>
+                                </div>
+                                <h4 class="text-lg font-bold text-gray-800 mb-1">${exam.title}</h4>
+                                <div class="text-sm text-gray-600 flex items-center mt-2">
+                                    <i class="fas fa-user-tie text-gray-400 mr-2 w-4"></i>
+                                    <span>Invigilator: <span class="font-medium">${exam.invigilator}</span></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                `;
+                scheduleContainer.insertAdjacentHTML('beforeend', card);
+            });
+
+            // Update stats
+            document.getElementById('statTotal').textContent = schedule.length;
+            document.getElementById('statRemaining').textContent = remaining;
+            document.getElementById('statCompleted').textContent = completed;
+            document.getElementById('statDays').textContent = uniqueDates.size;
+
+            // Conflicts
+            const conflictWarning = document.getElementById('conflictWarning');
+            if (conflicts.length > 0) {
+                conflictWarning.classList.remove('hidden');
+                document.getElementById('conflictList').innerHTML = conflicts.map(c => `<li>• ${c}</li>`).join('');
+            } else {
+                conflictWarning.classList.add('hidden');
+            }
+
+            // Next Exam
+            const countdownCard = document.getElementById('countdownCard');
+            if (nextExam) {
+                countdownCard.classList.remove('hidden');
+                document.getElementById('nextExamName').textContent = nextExam.code;
+                document.getElementById('nextExamTime').textContent = `${new Date(nextExam.date).toLocaleDateString('en-GB')} • ${nextExam.time}`;
+
+                // Calculate days (mocking from today 2026-04-07)
+                const nextDate = new Date(nextExam.date);
+                const diffTime = Math.abs(nextDate - today);
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                document.getElementById('countdown').textContent = diffDays;
+            } else {
+                countdownCard.classList.add('hidden');
+            }
+        }
+
+        function showFullTimetable() {
+            document.getElementById('fullTimetableView').classList.remove('hidden');
+            document.getElementById('fullTimetableView').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function closeFullTimetable() {
+            document.getElementById('fullTimetableView').classList.add('hidden');
+        }
+
+        function resetForm() {
+            courseInput.value = '';
+            resultsSection.classList.add('hidden');
+            errorSection.classList.add('hidden');
+            courseInput.focus();
+        }
+
+        function downloadICS() {
+            if (!currentSchedule || !currentSchedule.length) return;
+
+            let icsMSG = "BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//KeMU Diaspora Exams//EN\n";
+
+            currentSchedule.forEach(exam => {
+                // Parse date and time
+                const [startHour, startMin] = exam.time.split(' - ')[0].split(':');
+                const [endHour, endMin] = exam.time.split(' - ')[1].split(':');
+                const [year, month, day] = exam.date.split('-');
+
+                const startStr = `${year}${month}${day}T${startHour}${startMin}00`;
+                const endStr = `${year}${month}${day}T${endHour}${endMin}00`;
+
+                icsMSG += "BEGIN:VEVENT\n";
+                icsMSG += `SUMMARY:${exam.code} - ${exam.title} Exam\n`;
+                icsMSG += `DTSTART;TZID=Africa/Nairobi:${startStr}\n`;
+                icsMSG += `DTEND;TZID=Africa/Nairobi:${endStr}\n`;
+                icsMSG += `DESCRIPTION:Invigilator: ${exam.invigilator}\n`;
+                icsMSG += "END:VEVENT\n";
+            });
+
+            icsMSG += "END:VCALENDAR";
+
+            const blob = new Blob([icsMSG], { type: 'text/calendar;charset=utf-8' });
+            const link = document.createElement('a');
+            link.href = window.URL.createObjectURL(blob);
+            link.setAttribute('download', 'Exam_Schedule.ics');
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+    </script>
+</body>
+
+</html>
